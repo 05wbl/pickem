@@ -146,8 +146,7 @@ td.rec.w{color:var(--ok)} td.rec.l{color:var(--bad)}
 </div>
 
 <div class="bar">
-  <button class="btn primary" id="best">一键填最优票</button>
-  <button class="btn" id="clear">清空</button>
+  <button class="btn" id="clear">清空重填</button>
 </div>
 
 <div class="wrap">
@@ -358,7 +357,7 @@ function compute(){
   if(filled===0){
     const pv=$('#p5'); pv.textContent='--'; pv.className='v bad';
     $('#exp').textContent='--'; $('#p6').textContent='--'; $('#cnt').textContent='0';
-    $('#dist').innerHTML='<div class="r"><div class="p" style="width:100%;text-align:left;color:var(--dim)">把队伍拖进格子，或点上面的「一键填最优票」</div></div>';
+    $('#dist').innerHTML='<div class="r"><div class="p" style="width:100%;text-align:left;color:var(--dim)">把队伍拖进格子（或点队伍再点格子），这里显示你那张票的通过率</div></div>';
     paintSlots(); return;
   }
   const p5=ge5/n;
@@ -430,7 +429,6 @@ function applyBest(){
   refresh();
 }
 
-$('#best').addEventListener('click',applyBest);
 $('#clear').addEventListener('click',()=>{
   for(const k in ticket) ticket[k]=ticket[k].map(()=>null);
   selected=null; refresh();
@@ -443,15 +441,12 @@ async function boot(){
   BYTES=await inflate(DATA.pack.live);
   $('#sub').textContent=`${DATA.stage} · ${DATA.sims.toLocaleString()} 次剩余轮次模拟 · 更新 ${DATA.updated}`;
   renderPool(); renderSlots(); renderTable(); renderR1();
-  refresh();   // 默认空票，由用户自己填或点「一键填最优票」
-  const b=DATA.best;
+  refresh();   // 默认空票，用户自己把已填的票拖进来验算
   $('#note').innerHTML=
+    `用法：把你<strong>已经填好的票</strong>拖进下面的格子（或点队伍再点格子），页面会告诉你它还剩多少希望。<br>`+
     `模型：15,000 次剩余瑞士轮模拟（全 BO3），从「第一轮后」的实际战绩继续跑。<br>`+
-    `<b>当前最值得填的票</b>（穷举 4,725 种组合）：3-0 <b>${b.t30.map(n=>SHORT(n)).join(' + ')}</b> · `+
-    `中间 <b>${b.tmid.map(n=>SHORT(n)).join(' / ')}</b> · 0-3 <b>${b.t03.map(n=>SHORT(n)).join(' + ')}</b>，`+
-    `P(≥5) <b>${(b.p5*100).toFixed(2)}%</b>，期望 <b>${b.exp}</b> 对。<br>`+
     `<b>格子状态是硬逻辑判定的，不是概率</b>：0-3 格只要该队赢过任意一场就永远不可能（最好 1-3）；`+
-    `3-0 格只要输过一场就不可能；中间格若该队打出 3-0 则落空。<br>`+
+    `3-0 格只要输过一场就不可能；中间格若该队打出 3-0 则落空。这些是算术结论，不用信模型。<br>`+
     `FURIA 与 1win 两场系列赛仍在进行（图2 分别 3:1 / 10:7 领先），页面按图1 结果暂计 1-0。`;
 }
 function SHORT(n){const t=DATA.teams.find(x=>x.name===n); return t?t.short:n;}
