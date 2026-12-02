@@ -419,16 +419,6 @@ function renderR1(){
   $('#r1bar').style.display='';
 }
 
-function applyBest(){
-  const idx=nm=>DATA.teams.findIndex(t=>t.name===nm);
-  for(const k in ticket) ticket[k]=ticket[k].map(()=>null);
-  const b=DATA.best;
-  b.t30.forEach((nm,j)=>{const i=idx(nm); if(i>=0 && j<ticket.t30.length) ticket.t30[j]=i;});
-  b.tmid.forEach((nm,j)=>{const i=idx(nm); if(i>=0 && j<ticket.tmid.length) ticket.tmid[j]=i;});
-  b.t03.forEach((nm,j)=>{const i=idx(nm); if(i>=0 && j<ticket.t03.length) ticket.t03[j]=i;});
-  refresh();
-}
-
 $('#clear').addEventListener('click',()=>{
   for(const k in ticket) ticket[k]=ticket[k].map(()=>null);
   selected=null; refresh();
