@@ -146,7 +146,7 @@ td.rec.w{color:var(--ok)} td.rec.l{color:var(--bad)}
 </div>
 
 <div class="bar">
-  <button class="btn primary" id="fill">填我的票</button>
+  <button class="btn primary" id="best">一键填最优票</button>
   <button class="btn" id="clear">清空</button>
 </div>
 
@@ -354,7 +354,14 @@ function compute(){
 
   const hist=new Array(11).fill(0); let sum=0,ge5=0,ge6=0;
   for(let s=0;s<n;s++){const v=sc[s];hist[v]++;sum+=v;if(v>=5)ge5++;if(v>=6)ge6++;}
-  const filled=usedIdx().size, p5=ge5/n;
+  const filled=usedIdx().size;
+  if(filled===0){
+    const pv=$('#p5'); pv.textContent='--'; pv.className='v bad';
+    $('#exp').textContent='--'; $('#p6').textContent='--'; $('#cnt').textContent='0';
+    $('#dist').innerHTML='<div class="r"><div class="p" style="width:100%;text-align:left;color:var(--dim)">把队伍拖进格子，或点上面的「一键填最优票」</div></div>';
+    paintSlots(); return;
+  }
+  const p5=ge5/n;
   const v=$('#p5');
   v.textContent=(p5*100).toFixed(2)+'%';
   v.className='v '+(p5>=0.5?'ok':p5>=0.25?'warn':'bad');
@@ -413,16 +420,17 @@ function renderR1(){
   $('#r1bar').style.display='';
 }
 
-function applyTicket(){
+function applyBest(){
   const idx=nm=>DATA.teams.findIndex(t=>t.name===nm);
   for(const k in ticket) ticket[k]=ticket[k].map(()=>null);
-  DATA.ticket.t30.forEach((nm,j)=>{const i=idx(nm); if(i>=0) ticket.t30[j]=i;});
-  DATA.ticket.tmid.forEach((nm,j)=>{const i=idx(nm); if(i>=0) ticket.tmid[j]=i;});
-  DATA.ticket.t03.forEach((nm,j)=>{const i=idx(nm); if(i>=0) ticket.t03[j]=i;});
+  const b=DATA.best;
+  b.t30.forEach((nm,j)=>{const i=idx(nm); if(i>=0 && j<ticket.t30.length) ticket.t30[j]=i;});
+  b.tmid.forEach((nm,j)=>{const i=idx(nm); if(i>=0 && j<ticket.tmid.length) ticket.tmid[j]=i;});
+  b.t03.forEach((nm,j)=>{const i=idx(nm); if(i>=0 && j<ticket.t03.length) ticket.t03[j]=i;});
   refresh();
 }
 
-$('#fill').addEventListener('click',applyTicket);
+$('#best').addEventListener('click',applyBest);
 $('#clear').addEventListener('click',()=>{
   for(const k in ticket) ticket[k]=ticket[k].map(()=>null);
   selected=null; refresh();
@@ -435,15 +443,18 @@ async function boot(){
   BYTES=await inflate(DATA.pack.live);
   $('#sub').textContent=`${DATA.stage} · ${DATA.sims.toLocaleString()} 次剩余轮次模拟 · 更新 ${DATA.updated}`;
   renderPool(); renderSlots(); renderTable(); renderR1();
-  applyTicket();
+  refresh();   // 默认空票，由用户自己填或点「一键填最优票」
+  const b=DATA.best;
   $('#note').innerHTML=
-    `模型：15,000 次剩余瑞士轮模拟（全 BO3），从「第一轮后」的实际战绩继续跑。`+
-    `当前票 P(≥5) <b>${(DATA.ticketStats.p5*100).toFixed(2)}%</b>，`+
-    `期望 <b>${DATA.ticketStats.exp}</b> 对，P(≥6) <b>${(DATA.ticketStats.p6*100).toFixed(2)}%</b>。<br>`+
+    `模型：15,000 次剩余瑞士轮模拟（全 BO3），从「第一轮后」的实际战绩继续跑。<br>`+
+    `<b>当前最值得填的票</b>（穷举 4,725 种组合）：3-0 <b>${b.t30.map(n=>SHORT(n)).join(' + ')}</b> · `+
+    `中间 <b>${b.tmid.map(n=>SHORT(n)).join(' / ')}</b> · 0-3 <b>${b.t03.map(n=>SHORT(n)).join(' + ')}</b>，`+
+    `P(≥5) <b>${(b.p5*100).toFixed(2)}%</b>，期望 <b>${b.exp}</b> 对。<br>`+
     `<b>格子状态是硬逻辑判定的，不是概率</b>：0-3 格只要该队赢过任意一场就永远不可能（最好 1-3）；`+
     `3-0 格只要输过一场就不可能；中间格若该队打出 3-0 则落空。<br>`+
     `FURIA 与 1win 两场系列赛仍在进行（图2 分别 3:1 / 10:7 领先），页面按图1 结果暂计 1-0。`;
 }
+function SHORT(n){const t=DATA.teams.find(x=>x.name===n); return t?t.short:n;}
 boot().catch(e=>{ $('#sub').textContent='加载失败：'+e.message; console.error(e); });
 </script>
 </body>
