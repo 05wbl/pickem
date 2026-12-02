@@ -2,12 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Stage 3 通过率计算器 · PGL Major Singapore 2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stage 3 实时跟踪 · PGL Major Singapore 2026</title>
 <style>
 :root{
   --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#2d3543;
-  --txt:#e6edf3; --dim:#8b949e; --acc:#58a6ff; --ok:#3fb950; --warn:#d29922; --bad:#f85149;
+  --txt:#e6edf3; --dim:#8b949e; --acc:#58a6ff;
+  --ok:#3fb950; --warn:#d29922; --bad:#f85149; --dead:#4a5464;
   --g30:#3fb950; --gmid:#58a6ff; --g03:#f85149;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -15,158 +16,177 @@ html,body{margin:0;padding:0;overflow-x:hidden}
 body{
   background:var(--bg);color:var(--txt);
   font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-  padding:12px 10px 40px;max-width:900px;margin:0 auto;
+  padding:12px 10px 48px;max-width:1180px;margin:0 auto;
 }
-h1{font-size:17px;margin:0 0 4px;font-weight:650;letter-spacing:-.2px}
+h1{font-size:17px;margin:0 0 3px;font-weight:650;letter-spacing:-.2px}
 h1 span{color:var(--acc)}
 .sub{color:var(--dim);font-size:12px;margin-bottom:10px}
 
-/* 顶部控制条 */
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
-.seg button{
-  background:none;border:0;color:var(--dim);font:inherit;font-size:12px;
-  padding:6px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;
-}
-.seg button.on{background:var(--panel2);color:var(--txt);font-weight:600}
-.btn{
-  background:var(--panel);border:1px solid var(--line);color:var(--txt);
-  font:inherit;font-size:12px;padding:7px 12px;border-radius:8px;cursor:pointer;
-}
+.r1bar{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:8px 10px;margin-bottom:12px;font-size:11.5px;line-height:1.7}
+.r1bar .hd{color:var(--dim);font-size:11px;margin-bottom:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.r1bar .pill{background:#1f6feb22;border:1px solid #1f6feb55;color:#79c0ff;
+  padding:1px 7px;border-radius:20px;font-size:10px}
+.r1grid{display:grid;grid-template-columns:1fr;gap:2px}
+@media(min-width:560px){.r1grid{grid-template-columns:1fr 1fr}}
+.r1row{display:flex;gap:5px;align-items:baseline;overflow:hidden;white-space:nowrap}
+.r1row .wa{color:var(--ok);font-weight:650}
+.r1row .lo{color:var(--dim)}
+.r1row .flag{color:var(--warn);font-size:10px}
+
+.bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:12px}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--txt);
+  font:inherit;font-size:12px;padding:7px 12px;border-radius:8px;cursor:pointer}
 .btn:active{background:var(--panel2)}
 .btn.primary{border-color:#1f6feb;background:#12243d;color:#79c0ff}
 
-/* 队伍池 */
-.poolwrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:14px}
-.poolwrap .hint{color:var(--dim);font-size:11.5px;margin-bottom:8px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:7px}
+.wrap{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media(min-width:780px){.wrap{grid-template-columns:1.1fr .9fr;gap:14px}}
+.col{min-width:0;display:flex;flex-direction:column;gap:12px}
+@media(min-width:780px){.side{position:sticky;top:10px}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.panel h3{margin:0 0 8px;font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:6px}
+.panel h3 small{color:var(--dim);font-weight:400;font-size:10.5px;margin-left:auto}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
+@media(min-width:780px){.cards{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
 .card{
   background:var(--panel2);border:1px solid var(--line);border-radius:10px;
-  padding:7px 6px 6px;cursor:grab;position:relative;user-select:none;
-  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:7px 5px 6px;cursor:grab;position:relative;user-select:none;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
   touch-action:none;transition:border-color .12s,opacity .12s;
 }
 .card:active{cursor:grabbing}
-.card .lg{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 1px 2px #0008)}
+.card .lg{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 1px 2px #0008)}
+@media(min-width:780px){.card .lg{width:32px;height:32px}}
 .card .nm{font-size:12.5px;font-weight:650;letter-spacing:.2px}
-.card .mt{font-size:9.5px;color:var(--dim);line-height:1.2;text-align:center}
+.card .rec{font-size:10px;font-weight:650;padding:0 6px;border-radius:10px;line-height:15px}
+.card .rec.w{background:#3fb95026;color:var(--ok)}
+.card .rec.l{background:#f8514926;color:var(--bad)}
+.card .mt{font-size:9.5px;color:var(--dim);line-height:1.2}
 .card.sel{border-color:var(--acc);box-shadow:0 0 0 2px #58a6ff44}
-.card.used{opacity:.24;pointer-events:none}
-.card .tag{position:absolute;top:3px;right:4px;font-size:9px;color:var(--dim)}
+.card.used{opacity:.22;pointer-events:none}
 .card.drag-src{opacity:.35}
 
-/* 格子区 */
-.slots{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .group{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
 .group h3{margin:0 0 7px;font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:6px}
-.group h3 .dot{width:7px;height:7px;border-radius:50%}
+.group h3 .dot{width:7px;height:7px;border-radius:50%;flex:none}
 .group h3 small{color:var(--dim);font-weight:400;font-size:10.5px;margin-left:auto}
 .row{display:grid;gap:7px}
 .row.t30,.row.t03{grid-template-columns:repeat(2,minmax(0,1fr))}
 .row.tmid{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:380px){.row.tmid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.row.tmid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .slot{
-  min-height:62px;border:1.5px dashed var(--line);border-radius:10px;
+  min-height:66px;border:1.5px dashed var(--line);border-radius:10px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:2px;padding:5px 4px;transition:all .12s;position:relative;
+  gap:1px;padding:5px 4px;transition:all .12s;position:relative;
 }
+@media(min-width:780px){.slot{min-height:76px}}
 .slot.over{border-color:var(--acc);background:#58a6ff1a}
 .slot.filled{border-style:solid;background:var(--panel2)}
-.slot .ph{font-size:10.5px;color:#4a5464;text-align:center;line-height:1.3}
-.slot .lg{width:24px;height:24px;object-fit:contain}
-.slot .nm{font-size:12px;font-weight:650}
-.slot .pc{font-size:10px;font-weight:600}
+.slot.st-lock{border-color:var(--ok);background:#3fb95014}
+.slot.st-dead{border-color:#f8514933;background:#f851490d}
+.slot.st-dead .nm{text-decoration:line-through;opacity:.6}
+.slot .ph{font-size:10.5px;color:var(--dead);text-align:center;line-height:1.3}
+.slot .lg{width:22px;height:22px;object-fit:contain}
+.slot .nm{font-size:12px;font-weight:650;line-height:1.15}
+.slot .pc{font-size:10px;font-weight:650}
+.slot .st{font-size:9px;padding:0 4px;border-radius:8px;line-height:13px;margin-top:1px}
+.slot .st.lock{background:#3fb95026;color:var(--ok)}
+.slot .st.dead{background:#f8514926;color:var(--bad)}
+.slot .st.alive{background:#d2992226;color:var(--warn)}
 .slot .x{position:absolute;top:-6px;right:-6px;width:19px;height:19px;border-radius:50%;
   background:var(--bad);color:#fff;border:0;font-size:12px;line-height:1;cursor:pointer;
   display:none;align-items:center;justify-content:center}
 .slot.filled .x{display:flex}
 
-/* 结果 */
-.result{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
 .bignum{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.bignum .v{font-size:34px;font-weight:750;letter-spacing:-1px;line-height:1}
+.bignum .v{font-size:36px;font-weight:750;letter-spacing:-1.2px;line-height:1}
 .bignum .v.ok{color:var(--ok)} .bignum .v.warn{color:var(--warn)} .bignum .v.bad{color:var(--dim)}
 .bignum .l{font-size:12px;color:var(--dim)}
-.stats{color:var(--dim);font-size:12px;margin:6px 0 10px}
+.stats{color:var(--dim);font-size:12px;margin:7px 0 10px}
 .stats b{color:var(--txt);font-weight:650}
 .dist{display:flex;flex-direction:column;gap:2px}
 .dist .r{display:flex;align-items:center;gap:6px;font-size:11px}
 .dist .k{width:34px;text-align:right;color:var(--dim);flex:none}
 .dist .bw{flex:1;height:11px;background:#0b0f14;border-radius:3px;overflow:hidden;min-width:0}
 .dist .b{height:100%;border-radius:3px;transition:width .18s}
-.dist .p{width:42px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.dist .p{width:44px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
 .dist .r.cur .k,.dist .r.cur .p{color:var(--txt);font-weight:650}
 
-/* 表格 */
-.tblwrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;overflow:hidden}
-.tblwrap h3{margin:0 0 8px;font-size:12.5px;font-weight:650}
 table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
 th,td{padding:5px 3px;text-align:right;border-bottom:1px solid #21262d;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;padding-left:2px}
 th{color:var(--dim);font-weight:500;font-size:10.5px}
 tr.on td{background:#58a6ff14}
 td.tm{display:flex;align-items:center;gap:5px}
-td.tm img{width:16px;height:16px;object-fit:contain;flex:none}
-td.tm span{overflow:hidden;text-overflow:ellipsis}
+td.tm img{width:15px;height:15px;object-fit:contain;flex:none}
+td.rec{font-weight:650}
+td.rec.w{color:var(--ok)} td.rec.l{color:var(--bad)}
 
-/* 拖拽幽灵 */
-#ghost{
-  position:fixed;z-index:999;pointer-events:none;opacity:.92;
+#ghost{position:fixed;z-index:999;pointer-events:none;opacity:.93;
   background:var(--panel2);border:1px solid var(--acc);border-radius:10px;
   padding:6px 8px;display:none;flex-direction:column;align-items:center;gap:2px;
-  box-shadow:0 8px 24px #000a;transform:translate(-50%,-50%);
-}
+  box-shadow:0 8px 24px #000a;transform:translate(-50%,-50%)}
 #ghost img{width:26px;height:26px;object-fit:contain}
 #ghost .nm{font-size:12px;font-weight:650}
-.note{color:var(--dim);font-size:10.5px;margin-top:10px;line-height:1.6}
+.note{color:var(--dim);font-size:10.5px;margin-top:10px;line-height:1.65}
+.note b{color:var(--txt)}
 </style>
 </head>
 <body>
 
-<h1>PGL Major Singapore 2026 · <span>Stage 3</span> 通过率计算器</h1>
+<h1>PGL Major Singapore 2026 · <span>Stage 3</span> 实时跟踪</h1>
 <div class="sub" id="sub">加载中…</div>
 
+<div class="r1bar" id="r1bar" style="display:none">
+  <div class="hd">第一轮结果 <span class="pill" id="r1pill"></span></div>
+  <div class="r1grid" id="r1grid"></div>
+</div>
+
 <div class="bar">
-  <div class="seg" id="seg">
-    <button data-mode="neu" class="on">中和版（推荐）</button>
-    <button data-mode="raw">原样</button>
-  </div>
-  <button class="btn primary" id="best">一键填最优票</button>
+  <button class="btn primary" id="fill">填我的票</button>
   <button class="btn" id="clear">清空</button>
 </div>
 
-<div class="poolwrap">
-  <div class="hint">拖动战队到下面的格子；手机上也可以「点战队 → 点格子」。再点格子右上角 × 取出。</div>
-  <div class="cards" id="pool"></div>
-</div>
+<div class="wrap">
+  <div class="col">
+    <div class="panel">
+      <h3>16 支队伍 <small>拖动，或「点战队 → 点格子」</small></h3>
+      <div class="cards" id="pool"></div>
+    </div>
 
-<div class="slots">
-  <div class="group">
-    <h3><span class="dot" style="background:var(--g30)"></span>3-0 <small>必须恰好 3-0 出线</small></h3>
-    <div class="row t30" data-type="t30"></div>
+    <div class="group">
+      <h3><span class="dot" style="background:var(--g30)"></span>3-0 <small>必须恰好 3-0 出线</small></h3>
+      <div class="row t30" data-type="t30"></div>
+    </div>
+    <div class="group">
+      <h3><span class="dot" style="background:var(--gmid)"></span>3-x <small>3-1 或 3-2</small></h3>
+      <div class="row tmid" data-type="tmid"></div>
+    </div>
+    <div class="group">
+      <h3><span class="dot" style="background:var(--g03)"></span>0-3 <small>必须恰好 0-3</small></h3>
+      <div class="row t03" data-type="t03"></div>
+    </div>
   </div>
-  <div class="group">
-    <h3><span class="dot" style="background:var(--gmid)"></span>3-x <small>3-1 或 3-2 都算</small></h3>
-    <div class="row tmid" data-type="tmid"></div>
-  </div>
-  <div class="group">
-    <h3><span class="dot" style="background:var(--g03)"></span>0-3 <small>必须恰好 0-3 淘汰</small></h3>
-    <div class="row t03" data-type="t03"></div>
-  </div>
-</div>
 
-<div class="result">
-  <div class="bignum"><span class="v bad" id="p5">--</span><span class="l">通过率（≥5 对）</span></div>
-  <div class="stats">期望命中 <b id="exp">--</b> 对 · P(≥6) <b id="p6">--</b> · P(≥7) <b id="p7">--</b> · 当前 <b id="cnt">0</b>/10 格</div>
-  <div class="dist" id="dist"></div>
-</div>
+  <div class="col side">
+    <div class="panel">
+      <h3>票面结果</h3>
+      <div class="bignum"><span class="v bad" id="p5">--</span><span class="l">通过率（≥5 对）</span></div>
+      <div class="stats">期望命中 <b id="exp">--</b> 对 · P(≥6) <b id="p6">--</b> · 已填 <b id="cnt">0</b>/10</div>
+      <div class="dist" id="dist"></div>
+    </div>
 
-<div class="tblwrap">
-  <h3>16 队分项概率</h3>
-  <table>
-    <thead><tr><th>队伍</th><th>VRS</th><th>3-0</th><th>3-x</th><th>晋级</th><th>0-3</th></tr></thead>
-    <tbody id="tbody"></tbody>
-  </table>
+    <div class="panel">
+      <h3>各队概率 <small>战绩 · 3-0 / 3-x / 0-3</small></h3>
+      <table>
+        <thead><tr><th>队伍</th><th>战绩</th><th>3-0</th><th>3-x</th><th>晋级</th><th>0-3</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <div class="note" id="note"></div>
@@ -175,32 +195,42 @@ td.tm span{overflow:hidden;text-overflow:ellipsis}
 
 <script>
 const SIM=15000;
-let DATA=null, T=null, MODE='neu', selected=null;
+let DATA=null, BYTES=null, selected=null;
 const ticket={t30:[null,null], tmid:[null,null,null,null,null,null], t03:[null,null]};
 const CAP={t30:2,tmid:6,t03:2};
-
 const $=s=>document.querySelector(s);
 const el=(t,c,txt)=>{const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e;};
 
 async function inflate(b64){
   const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
-  if(!('DecompressionStream' in window)) throw new Error('浏览器不支持 DecompressionStream，请用较新的 Chrome / Safari / Edge');
-  const ds=new DecompressionStream('deflate');
-  const st=new Blob([bin]).stream().pipeThrough(ds);
+  if(!('DecompressionStream' in window)) throw new Error('浏览器不支持 DecompressionStream，请用新版 Chrome / Safari / Edge');
+  const st=new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'));
   return new Uint8Array(await new Response(st).arrayBuffer());
 }
 
-async function boot(){
-  const res=await fetch('data.json',{cache:'no-store'});
-  if(!res.ok) throw new Error('data.json 读取失败 '+res.status);
-  DATA=await res.json();
-  T={};
-  for(const m of ['raw','neu']) T[m]=await inflate(DATA.pack[m]);
-  $('#sub').textContent=`${DATA.sims.toLocaleString()} 次瑞士轮模拟 · 更新 ${DATA.updated} · 每队每样本 1 字节位掩码`;
-  renderPool(); renderSlots(); renderTable(); compute();
+/* 硬逻辑状态判定 */
+function status(slotType, i){
+  if(i==null) return '';
+  const w=DATA.teams[i].rec[0], l=DATA.teams[i].rec[1];
+  if(slotType==='t30'){
+    if(l>0) return 'dead';
+    if(w===3) return 'lock';
+    return 'alive';
+  }
+  if(slotType==='tmid'){
+    if(w===3 && l===0) return 'dead';
+    if(l>=3) return 'dead';
+    if(w===3) return 'lock';
+    return 'alive';
+  }
+  if(slotType==='t03'){
+    if(w>0) return 'dead';
+    if(l>=3) return 'lock';
+    return 'alive';
+  }
+  return '';
 }
 
-/* ---------- 队伍池 ---------- */
 function renderPool(){
   const p=$('#pool'); p.innerHTML='';
   DATA.teams.forEach((t,i)=>{
@@ -208,18 +238,15 @@ function renderPool(){
     if(t.logo){const im=el('img','lg'); im.src=t.logo; im.alt=t.short; im.loading='lazy';
       im.onerror=()=>{im.style.display='none';}; c.appendChild(im);}
     c.appendChild(el('div','nm',t.short));
+    const w=t.rec[0];
+    c.appendChild(el('div','rec '+(w>0?'w':'l'), `${t.rec[0]}-${t.rec[1]}`));
     c.appendChild(el('div','mt',`#${t.seed} · ${t.vrs}`));
-    c.appendChild(el('div','tag',''));
     p.appendChild(c);
     bindDrag(c,i);
   });
 }
 
-function usedIdx(){
-  const s=new Set();
-  for(const k in ticket) ticket[k].forEach(v=>{if(v!=null)s.add(v);});
-  return s;
-}
+function usedIdx(){const s=new Set();for(const k in ticket)ticket[k].forEach(v=>{if(v!=null)s.add(v);});return s;}
 function syncPool(){
   const u=usedIdx();
   document.querySelectorAll('#pool .card').forEach(c=>{
@@ -229,15 +256,13 @@ function syncPool(){
   });
 }
 
-/* ---------- 格子 ---------- */
 function renderSlots(){
   document.querySelectorAll('.row').forEach(row=>{
     const type=row.dataset.type; row.innerHTML='';
-    const cap=CAP[type];
-    for(let s=0;s<cap;s++){
+    for(let s=0;s<CAP[type];s++){
       const d=el('div','slot'); d.dataset.type=type; d.dataset.slot=s;
       d.addEventListener('click',()=>{
-        if(selected!=null){ place(selected,type,s); }
+        if(selected!=null) place(selected,type,s);
         else if(ticket[type][s]!=null){ ticket[type][s]=null; refresh(); }
       });
       row.appendChild(d);
@@ -245,23 +270,28 @@ function renderSlots(){
   });
   paintSlots();
 }
+
 function paintSlots(){
   document.querySelectorAll('.slot').forEach(d=>{
     const type=d.dataset.type, s=+d.dataset.slot, i=ticket[type][s];
-    d.innerHTML=''; d.classList.toggle('filled',i!=null);
+    d.innerHTML=''; d.className='slot';
     if(i==null){
       d.appendChild(el('div','ph', type==='tmid'?`中间格 ${s+1}`:`${type==='t30'?'3-0':'0-3'} ${s+1}`));
       return;
     }
+    d.classList.add('filled');
+    const st=status(type,i);
+    d.classList.add('st-'+st);
     const t=DATA.teams[i];
     if(t.logo){const im=el('img','lg'); im.src=t.logo; im.alt=t.short;
       im.onerror=()=>{im.style.display='none';}; d.appendChild(im);}
     d.appendChild(el('div','nm',t.short));
-    const idx= type==='t30'?0 : type==='tmid'?1 : 3;
-    const pct=(t.p[MODE][idx]*100).toFixed(1)+'%';
-    const pc=el('div','pc',pct);
+    const pi = type==='t30'?0 : type==='tmid'?1 : 3;
+    const pc=el('div','pc',(t.p[pi]*100).toFixed(1)+'%');
     pc.style.color = type==='t30'?'var(--g30)': type==='tmid'?'var(--gmid)':'var(--g03)';
     d.appendChild(pc);
+    const lbl = st==='lock'?'已锁定' : st==='dead'?'已作废' : '待定';
+    d.appendChild(el('div','st '+st, lbl));
     const x=el('button','x','×');
     x.addEventListener('click',e=>{e.stopPropagation(); ticket[type][s]=null; refresh();});
     d.appendChild(x);
@@ -269,27 +299,17 @@ function paintSlots(){
 }
 
 function place(i,type,slot){
-  // 同队已在别处 → 先移除
   for(const k in ticket) ticket[k]=ticket[k].map(v=>v===i?null:v);
-  // 目标格已有人 → 换出
-  const cur=ticket[type][slot];
-  ticket[type][slot]=i;
-  selected=null;
-  refresh();
-  if(cur!=null) {/* 被换下的回池 */}
+  ticket[type][slot]=i; selected=null; refresh();
 }
 
 function refresh(){ paintSlots(); syncPool(); compute(); }
 
-/* ---------- 拖拽（pointer events，桌面+触摸统一） ---------- */
-let drag=null;
-const ghost=$('#ghost');
+let drag=null; const ghost=$('#ghost');
 function bindDrag(card,i){
   card.addEventListener('pointerdown',e=>{
     if(e.button!=null && e.button!==0) return;
-    const r=card.getBoundingClientRect();
-    drag={i,moved:false,sx:e.clientX,sy:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,
-          card, pid:e.pointerId};
+    drag={i,moved:false,sx:e.clientX,sy:e.clientY,card};
     card.setPointerCapture?.(e.pointerId);
   });
   card.addEventListener('pointermove',e=>{
@@ -300,137 +320,131 @@ function bindDrag(card,i){
       const t=DATA.teams[i];
       $('#ghostImg').src=t.logo||''; $('#ghostImg').style.display=t.logo?'':'none';
       $('#ghostNm').textContent=t.short;
-      ghost.style.display='flex';
-      card.classList.add('drag-src');
+      ghost.style.display='flex'; card.classList.add('drag-src');
     }
     ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px';
     highlight(slotAt(e.clientX,e.clientY));
   });
   const end=e=>{
     if(!drag||drag.i!==i) return;
-    const wasMoved=drag.moved;
-    ghost.style.display='none'; card.classList.remove('drag-src');
-    highlight(null);
-    if(wasMoved){
+    const moved=drag.moved;
+    ghost.style.display='none'; card.classList.remove('drag-src'); highlight(null);
+    if(moved){
       const sl=slotAt(e.clientX,e.clientY);
-      if(sl) place(i, sl.dataset.type, +sl.dataset.slot);
-      else refresh();
+      if(sl) place(i, sl.dataset.type, +sl.dataset.slot); else refresh();
     }else{
-      // 点击模式
-      selected = (selected===i)?null:i;
-      syncPool();
+      selected=(selected===i)?null:i; syncPool();
     }
     drag=null;
   };
   card.addEventListener('pointerup',end);
   card.addEventListener('pointercancel',()=>{ghost.style.display='none';card.classList.remove('drag-src');highlight(null);drag=null;});
 }
-function slotAt(x,y){
-  const e=document.elementFromPoint(x,y);
-  return e?e.closest('.slot'):null;
-}
-function highlight(sl){
-  document.querySelectorAll('.slot.over').forEach(d=>d.classList.remove('over'));
-  if(sl) sl.classList.add('over');
-}
+function slotAt(x,y){const e=document.elementFromPoint(x,y);return e?e.closest('.slot'):null;}
+function highlight(sl){document.querySelectorAll('.slot.over').forEach(d=>d.classList.remove('over'));if(sl)sl.classList.add('over');}
 
-/* ---------- 计算 ---------- */
 function compute(){
-  const n=SIM, bytes=T[MODE];
-  const scores=new Uint8Array(n);
-  const add=(i,bit)=>{
-    if(i==null) return;
-    const off=i*n;
-    for(let s=0;s<n;s++) if(bytes[off+s]&bit) scores[s]++;
-  };
+  const n=SIM, b=BYTES;
+  const sc=new Uint8Array(n);
+  const add=(i,bit)=>{ if(i==null) return; const off=i*n;
+    for(let s=0;s<n;s++) if(b[off+s]&bit) sc[s]++; };
   ticket.t30.forEach(i=>add(i,1));
   ticket.tmid.forEach(i=>add(i,2));
   ticket.t03.forEach(i=>add(i,4));
 
-  const hist=new Array(11).fill(0);
-  let sum=0, ge5=0, ge6=0, ge7=0;
-  for(let s=0;s<n;s++){const v=scores[s]; hist[v]++; sum+=v; if(v>=5)ge5++; if(v>=6)ge6++; if(v>=7)ge7++;}
-
-  const filled=usedIdx().size;
-  const p5=ge5/n;
+  const hist=new Array(11).fill(0); let sum=0,ge5=0,ge6=0;
+  for(let s=0;s<n;s++){const v=sc[s];hist[v]++;sum+=v;if(v>=5)ge5++;if(v>=6)ge6++;}
+  const filled=usedIdx().size, p5=ge5/n;
   const v=$('#p5');
   v.textContent=(p5*100).toFixed(2)+'%';
-  v.className='v '+(filled<10?'bad':p5>=0.5?'ok':p5>=0.25?'warn':'bad');
-  $('#exp').textContent=(sum/n).toFixed(3);
+  v.className='v '+(p5>=0.5?'ok':p5>=0.25?'warn':'bad');
+  $('#exp').textContent=(sum/n).toFixed(2);
   $('#p6').textContent=(ge6/n*100).toFixed(2)+'%';
-  $('#p7').textContent=(ge7/n*100).toFixed(2)+'%';
   $('#cnt').textContent=filled;
 
-  const max=Math.max(...hist);
-  const d=$('#dist'); d.innerHTML='';
+  const max=Math.max(...hist), d=$('#dist'); d.innerHTML='';
   for(let k=0;k<=10;k++){
+    if(hist[k]===0 && k>7) continue;
     const r=el('div','r'+(k===Math.round(sum/n)?' cur':''));
     r.appendChild(el('div','k',k+' 对'));
-    const bw=el('div','bw'); const b=el('div','b');
-    b.style.width=(hist[k]/max*100).toFixed(1)+'%';
-    b.style.background = k>=5?'var(--ok)':'#30363d';
-    bw.appendChild(b); r.appendChild(bw);
+    const bw=el('div','bw'), bb=el('div','b');
+    bb.style.width=(hist[k]/max*100).toFixed(1)+'%';
+    bb.style.background=k>=5?'var(--ok)':'#30363d';
+    bw.appendChild(bb); r.appendChild(bw);
     r.appendChild(el('div','p',(hist[k]/n*100).toFixed(1)+'%'));
     d.appendChild(r);
   }
   paintSlots();
 }
 
-/* ---------- 表格 ---------- */
 function renderTable(){
   const tb=$('#tbody'); tb.innerHTML='';
-  const order=[...DATA.teams].sort((a,b)=>b.p[MODE][2]-a.p[MODE][2]);
+  const ord=[...DATA.teams].sort((a,b)=>b.p[2]-a.p[2]);
   const u=usedIdx();
-  for(const t of order){
+  ord.forEach(t=>{
     const i=DATA.teams.indexOf(t);
     const tr=el('tr'); if(u.has(i)) tr.className='on';
     const td=el('td','tm');
     if(t.logo){const im=el('img'); im.src=t.logo; im.onerror=()=>{im.style.display='none';}; td.appendChild(im);}
-    td.appendChild(el('span',null,t.short));
-    tr.appendChild(td);
-    tr.appendChild(el('td',null,Math.round(t.vrs)));
-    const c30=el('td',null,(t.p[MODE][0]*100).toFixed(1)+'%'); c30.style.color='var(--g30)';
-    const cm=el('td',null,(t.p[MODE][1]*100).toFixed(1)+'%'); cm.style.color='var(--gmid)';
-    const ca=el('td',null,(t.p[MODE][2]*100).toFixed(0)+'%');
-    const c03=el('td',null,(t.p[MODE][3]*100).toFixed(1)+'%'); c03.style.color='var(--g03)';
-    tr.append(c30,cm,ca,c03);
+    td.appendChild(el('span',null,t.short)); tr.appendChild(td);
+    tr.appendChild(el('td','rec '+(t.rec[0]>0?'w':'l'), `${t.rec[0]}-${t.rec[1]}`));
+    const c30=el('td',null,(t.p[0]*100).toFixed(1)+'%'); c30.style.color='var(--g30)';
+    const cm=el('td',null,(t.p[1]*100).toFixed(1)+'%'); cm.style.color='var(--gmid)';
+    tr.append(c30, cm, el('td',null,(t.p[2]*100).toFixed(0)+'%'));
+    const c03=el('td',null,(t.p[3]*100).toFixed(1)+'%'); c03.style.color='var(--g03)';
+    tr.appendChild(c03);
     tb.appendChild(tr);
-  }
+  });
 }
 
-/* ---------- 控制 ---------- */
-$('#seg').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  MODE=b.dataset.mode;
-  document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b));
-  renderTable(); compute();
-});
-$('#best').addEventListener('click',()=>{
-  const b=DATA.best[MODE];
+function renderR1(){
+  const g=$('#r1grid'); g.innerHTML='';
+  let done=0, live=0;
+  DATA.r1.forEach(m=>{
+    const r=el('div','r1row');
+    r.appendChild(el('span','wa',m.a));
+    r.appendChild(el('span',null,m.score));
+    r.appendChild(el('span','lo',m.b));
+    if(!m.done){ r.appendChild(el('span','flag','· 进行中')); live++; } else done++;
+    r.title=m.maps;
+    g.appendChild(r);
+  });
+  $('#r1pill').textContent=`${done} 场已定${live?` · ${live} 场进行中`:''}`;
+  $('#r1bar').style.display='';
+}
+
+function applyTicket(){
   const idx=nm=>DATA.teams.findIndex(t=>t.name===nm);
   for(const k in ticket) ticket[k]=ticket[k].map(()=>null);
-  b.t30.forEach((nm,j)=>ticket.t30[j]=idx(nm));
-  b.tmid.forEach((nm,j)=>ticket.tmid[j]=idx(nm));
-  b.t03.forEach((nm,j)=>ticket.t03[j]=idx(nm));
+  DATA.ticket.t30.forEach((nm,j)=>{const i=idx(nm); if(i>=0) ticket.t30[j]=i;});
+  DATA.ticket.tmid.forEach((nm,j)=>{const i=idx(nm); if(i>=0) ticket.tmid[j]=i;});
+  DATA.ticket.t03.forEach((nm,j)=>{const i=idx(nm); if(i>=0) ticket.t03[j]=i;});
   refresh();
-});
+}
+
+$('#fill').addEventListener('click',applyTicket);
 $('#clear').addEventListener('click',()=>{
   for(const k in ticket) ticket[k]=ticket[k].map(()=>null);
   selected=null; refresh();
 });
 
-boot().then(()=>{
-  const b=DATA.best[MODE];
+async function boot(){
+  const res=await fetch('data.json',{cache:'no-store'});
+  if(!res.ok) throw new Error('data.json 读取失败 '+res.status);
+  DATA=await res.json();
+  BYTES=await inflate(DATA.pack.live);
+  $('#sub').textContent=`${DATA.stage} · ${DATA.sims.toLocaleString()} 次剩余轮次模拟 · 更新 ${DATA.updated}`;
+  renderPool(); renderSlots(); renderTable(); renderR1();
+  applyTicket();
   $('#note').innerHTML=
-    `最优票（${MODE==='neu'?'中和 entry+trading':'原样'}）：<b>3-0</b> ${b.t30.join(' + ')} · `+
-    `<b>3-x</b> ${b.tmid.join(' / ')} · <b>0-3</b> ${b.t03.join(' + ')} — `+
-    `P(≥5) <b>${(b.p5*100).toFixed(2)}%</b>，期望 <b>${b.exp}</b>。<br>`+
-    `说明：「中和版」把 entry（突破）与 trading（补枪）两项按全场中位数抹平——这两项的原始输入是首杀尝试与助攻，`+
-    `容易被刷弱队抬高，实测会让 NaVi 一类队虚高。「原样」是引擎未改动口径。两版差 2~3 个点，格局一致。`;
-}).catch(e=>{
-  $('#sub').textContent='加载失败：'+e.message;
-  console.error(e);
-});
+    `模型：15,000 次剩余瑞士轮模拟（全 BO3），从「第一轮后」的实际战绩继续跑。`+
+    `当前票 P(≥5) <b>${(DATA.ticketStats.p5*100).toFixed(2)}%</b>，`+
+    `期望 <b>${DATA.ticketStats.exp}</b> 对，P(≥6) <b>${(DATA.ticketStats.p6*100).toFixed(2)}%</b>。<br>`+
+    `<b>格子状态是硬逻辑判定的，不是概率</b>：0-3 格只要该队赢过任意一场就永远不可能（最好 1-3）；`+
+    `3-0 格只要输过一场就不可能；中间格若该队打出 3-0 则落空。<br>`+
+    `FURIA 与 1win 两场系列赛仍在进行（图2 分别 3:1 / 10:7 领先），页面按图1 结果暂计 1-0。`;
+}
+boot().catch(e=>{ $('#sub').textContent='加载失败：'+e.message; console.error(e); });
 </script>
 </body>
 </html>
