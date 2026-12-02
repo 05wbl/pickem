@@ -437,7 +437,8 @@ async function boot(){
     `模型：15,000 次剩余瑞士轮模拟（全 BO3），从「第一轮后」的实际战绩继续跑。<br>`+
     `<b>格子状态是硬逻辑判定的，不是概率</b>：0-3 格只要该队赢过任意一场就永远不可能（最好 1-3）；`+
     `3-0 格只要输过一场就不可能；中间格若该队打出 3-0 则落空。这些是算术结论，不用信模型。<br>`+
-    `FURIA 与 1win 两场系列赛仍在进行（图2 分别 3:1 / 10:7 领先），页面按图1 结果暂计 1-0。`;
+    `第一轮 8 场已全部结束。<b>1-0 组</b>：FUT / G2 / FURIA / 1win / Spirit / Nemiga / Falcons / NaVi；`+
+    `<b>0-1 组</b>：MOUZ / Vitality / Aurora / BETBOOM / Legacy / NIP / 100T / Astralis。`;
 }
 function SHORT(n){const t=DATA.teams.find(x=>x.name===n); return t?t.short:n;}
 boot().catch(e=>{ $('#sub').textContent='加载失败：'+e.message; console.error(e); });
