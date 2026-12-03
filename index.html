@@ -33,6 +33,7 @@ h1 span{color:var(--acc)}
 .r1row .wa{color:var(--ok);font-weight:650}
 .r1row .lo{color:var(--dim)}
 .r1row .flag{color:var(--warn);font-size:10px}
+.r1row .rndtag{font-size:9px;color:var(--dim);background:#21262d;padding:0 3px;border-radius:3px;flex:none;margin-right:2px}
 
 .bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:12px}
 .btn{background:var(--panel);border:1px solid var(--line);color:var(--txt);
@@ -141,7 +142,7 @@ td.rec.w{color:var(--ok)} td.rec.l{color:var(--bad)}
 <div class="sub" id="sub">加载中…</div>
 
 <div class="r1bar" id="r1bar" style="display:none">
-  <div class="hd">第一轮结果 <span class="pill" id="r1pill"></span></div>
+  <div class="hd">前两轮结果 <span class="pill" id="r1pill"></span></div>
   <div class="r1grid" id="r1grid"></div>
 </div>
 
@@ -408,6 +409,7 @@ function renderR1(){
   let done=0, live=0;
   DATA.r1.forEach(m=>{
     const r=el('div','r1row');
+    if(m.rnd) r.appendChild(el('span','rndtag',m.rnd));
     r.appendChild(el('span','wa',m.a));
     r.appendChild(el('span',null,m.score));
     r.appendChild(el('span','lo',m.b));
@@ -437,8 +439,9 @@ async function boot(){
     `模型：15,000 次剩余瑞士轮模拟（全 BO3），从「第一轮后」的实际战绩继续跑。<br>`+
     `<b>格子状态是硬逻辑判定的，不是概率</b>：0-3 格只要该队赢过任意一场就永远不可能（最好 1-3）；`+
     `3-0 格只要输过一场就不可能；中间格若该队打出 3-0 则落空。这些是算术结论，不用信模型。<br>`+
-    `第一轮 8 场已全部结束。<b>1-0 组</b>：FUT / G2 / FURIA / 1win / Spirit / Nemiga / Falcons / NaVi；`+
-    `<b>0-1 组</b>：MOUZ / Vitality / Aurora / BETBOOM / Legacy / NIP / 100T / Astralis。`;
+    `前两轮已全部结束。<b>2-0</b>：Spirit / FUT / FURIA / 1win；`+
+    `<b>1-1</b>：Nemiga / G2 / NAVI / Falcons / MOUZ / Legacy / Vitality / NIP；`+
+    `<b>0-2</b>：100 Thieves / BETBOOM / Astralis / Aurora。`;
 }
 function SHORT(n){const t=DATA.teams.find(x=>x.name===n); return t?t.short:n;}
 boot().catch(e=>{ $('#sub').textContent='加载失败：'+e.message; console.error(e); });
